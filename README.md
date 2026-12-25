@@ -78,6 +78,34 @@ vercel --prod # production deployment
 
 After changing any CSS/JS/data file in production, bump the version query string (`?v=...`) in `index.html` (and in `styles.css` for `@import`-free assets if you add any) so returning visitors do not keep an old cached copy. Search engines and link previews should use the root URL.
 
+## Analytics (Vercel Web Analytics)
+
+This is a plain HTML/JS site, not a Next.js app, so it uses Vercel's **HTML snippet** rather than `@vercel/analytics/next` (that import is for Next.js only, and installing the npm package is not needed for the HTML integration).
+
+The snippet is already in `index.html`:
+
+```html
+<script>
+  window.va = window.va || function () { (window.vaq = window.vaq || []).push(arguments); };
+</script>
+<script defer src="/_vercel/insights/script.js"></script>
+```
+
+Because the site is a hash-routed single page, `app.js` also reports later hash navigations with `window.va('pageview', { route, path })`. The first load is counted automatically, so it is not sent twice.
+
+**To see data on Vercel:**
+
+1. Open your project in the Vercel dashboard.
+2. Go to **Analytics** (or **Web Analytics**) and click **Enable**.
+3. Redeploy the project — pushing the commit that adds the snippet is enough. Enabling adds the `/_vercel/insights/*` routes on the next deployment.
+4. Visit the production site, then open **Analytics → Visitors / Pages** in the dashboard. Data usually appears within a few minutes.
+
+Notes:
+
+- On `localhost` / `127.0.0.1` the `/_vercel/insights/script.js` request returns 404 — that is expected. The script only exists on Vercel deployments with Web Analytics enabled.
+- The static snippet does not support custom events via npm `track()`; page views are tracked without cookies (visitors are identified by a daily rotating hash).
+- No analytics data is collected in local development.
+
 ## Project structure
 
 ```text

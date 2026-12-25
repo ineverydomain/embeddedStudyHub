@@ -14,6 +14,7 @@
   let done = new Set();
   let openMods = new Set();
   let toastTimer = null;
+  let analyticsFirstRoute = true;
 
   try {
     const raw = JSON.parse(localStorage.getItem(STORE_KEY) || '{}');
@@ -658,6 +659,21 @@
     }
   }
 
+  function trackRoute() {
+    // The initial page view is sent automatically by /_vercel/insights/script.js.
+    // Hash-only navigation does not reload the page, so report later route changes manually.
+    if (analyticsFirstRoute) { analyticsFirstRoute = false; return; }
+    if (typeof window.va !== 'function') return;
+    const { page, id } = parseRoute();
+    const base = (page || 'home').split('?')[0];
+    const known = ['home', 'module', 'topic', 'pyqs', 'labs'];
+    let route = '/404';
+    if (known.indexOf(base) !== -1) {
+      route = base === 'home' ? '/' : '/' + base + (id ? '/' + decodeURIComponent(id) : '');
+    }
+    window.va('pageview', { route: route, path: route });
+  }
+
   /* ---------- Router ---------- */
   function parseRoute() {
     const raw = location.hash.replace(/^#\/?/, '');
@@ -684,6 +700,7 @@
     if (page.startsWith('pyqs')) {
       // re-render vault after sidebar active-link scan (query strings were split above)
     }
+    trackRoute();
   }
 
   window.addEventListener('hashchange', route);
